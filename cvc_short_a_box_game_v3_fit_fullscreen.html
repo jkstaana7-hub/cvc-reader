@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CVC Short A Box Game</title>
+<style>
+  :root{
+    --ink:#243044;
+    --shadow:0 8px 18px rgba(0,0,0,.16);
+  }
+  *{box-sizing:border-box}
+  html,body{
+    margin:0;
+    width:100%;
+    height:100%;
+    font-family:"Century Gothic","CenturyGothic","Trebuchet MS",Arial,sans-serif;
+    color:var(--ink);
+    background:linear-gradient(135deg,#fff7d6,#d9f2ff);
+    overflow:hidden;
+  }
+  body{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:10px;
+  }
+  .game{
+    width:min(1280px,100vw);
+    height:min(720px,100vh);
+    background:rgba(255,255,255,.72);
+    border:4px solid rgba(255,255,255,.9);
+    border-radius:24px;
+    box-shadow:var(--shadow);
+    padding:14px;
+    display:grid;
+    grid-template-rows:auto auto auto 1fr;
+    gap:9px;
+    overflow:hidden;
+  }
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+  }
+  .title h1{
+    margin:0;
+    font-size:clamp(28px,4vw,48px);
+    line-height:.95;
+    font-weight:900;
+  }
+  .title p{
+    margin:5px 0 0;
+    font-size:clamp(14px,1.5vw,20px);
+    font-weight:900;
+  }
+  .controls{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    justify-content:flex-end;
+  }
+  button{
+    border:0;
+    border-radius:14px;
+    padding:10px 15px;
+    font-size:clamp(14px,1.35vw,18px);
+    font-weight:900;
+    cursor:pointer;
+    color:#fff;
+    box-shadow:0 5px 0 rgba(0,0,0,.16);
+    font-family:"Century Gothic","CenturyGothic","Trebuchet MS",Arial,sans-serif;
+    white-space:nowrap;
+  }
+  button:active{transform:translateY(2px)}
+  .full{background:#ff9f1c}
+  .sound{background:#23b26d}
+  .shuffle{background:#8a63ff}
+  .reset{background:#ff5f6d}
+  .scorebar{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:8px;
+  }
+  .pill{
+    background:#fff;
+    border-radius:18px;
+    padding:8px 10px;
+    font-weight:900;
+    text-align:center;
+    box-shadow:0 4px 10px rgba(0,0,0,.08);
+    font-size:clamp(14px,1.5vw,19px);
+  }
+  .display{
+    background:#fff;
+    border:4px dashed #ffd36e;
+    border-radius:22px;
+    padding:8px;
+    text-align:center;
+    min-height:86px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+  }
+  .bigword{
+    font-size:clamp(38px,6vw,76px);
+    line-height:.9;
+    font-weight:900;
+    letter-spacing:7px;
+    color:#1d2a44;
+    text-transform:lowercase;
+  }
+  .hint{
+    margin-top:6px;
+    font-size:clamp(13px,1.3vw,18px);
+    font-weight:900;
+    color:#5c6678;
+  }
+  .grid{
+    min-height:0;
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    grid-template-rows:repeat(5,1fr);
+    gap:8px;
+  }
+  .box{
+    min-height:0;
+    border:4px solid #fff;
+    border-radius:18px;
+    box-shadow:0 6px 0 rgba(0,0,0,.20), 0 7px 12px rgba(0,0,0,.10);
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:900;
+    transition:.12s ease;
+    user-select:none;
+    overflow:hidden;
+  }
+  .box:hover{transform:translateY(-1px)}
+  .box .num{
+    font-size:clamp(30px,4vw,54px);
+    color:#fff;
+    text-shadow:0 3px 8px rgba(0,0,0,.32);
+    line-height:1;
+  }
+  .box .word{
+    display:none;
+    font-size:clamp(24px,3.4vw,46px);
+    color:#11623c;
+    letter-spacing:2px;
+  }
+  .box.open{
+    background:linear-gradient(180deg,#eafff4,#caffdf) !important;
+    border-color:#63dc9b;
+  }
+  .box.open .num{display:none}
+  .box.open .word{display:block}
+  .finish{
+    position:fixed;
+    inset:0;
+    background:rgba(20,27,42,.55);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+  }
+  .finish.show{display:flex}
+  .finish-card{
+    width:min(520px,94vw);
+    background:#fff;
+    border-radius:28px;
+    padding:26px;
+    text-align:center;
+    box-shadow:var(--shadow);
+    border:6px solid #ffd36e;
+  }
+  .finish-card h2{
+    margin:0 0 10px;
+    font-size:42px;
+  }
+  .finish-card p{
+    font-size:21px;
+    font-weight:900;
+  }
+
+  .game:fullscreen{
+    width:100vw;
+    height:100vh;
+    max-width:none;
+    border-radius:0;
+    border:0;
+    padding:12px;
+  }
+
+  @media(max-width:850px){
+    body{padding:6px}
+    .game{
+      height:100vh;
+      border-radius:14px;
+      padding:8px;
+      gap:7px;
+    }
+    header{align-items:flex-start}
+    .title h1{font-size:30px}
+    .title p{font-size:14px}
+    button{padding:8px 10px;font-size:13px}
+    .display{min-height:74px}
+    .bigword{font-size:44px}
+    .grid{gap:6px}
+    .box{border-radius:14px;border-width:3px}
+    .box .num{font-size:34px}
+  }
+</style>
+</head>
+<body>
+  <main class="game" id="game">
+    <header>
+      <div class="title">
+        <h1>Short A CVC Box Game</h1>
+        <p>Click a number. Read the word. Say the sounds.</p>
+      </div>
+      <div class="controls">
+        <button class="full" onclick="toggleFullscreen()">⛶ Fullscreen</button>
+        <button class="sound" onclick="speakCurrent()">🔊 Say Word</button>
+        <button class="shuffle" onclick="shuffleGame()">🔀 Shuffle</button>
+        <button class="reset" onclick="resetGame()">↻ Reset</button>
+      </div>
+    </header>
+
+    <section class="scorebar">
+      <div class="pill">Opened: <span id="opened">0</span> / 35</div>
+      <div class="pill">Last Word: <span id="lastWord">---</span></div>
+      <div class="pill">Pattern: consonant + a + consonant</div>
+    </section>
+
+    <section class="display">
+      <div class="bigword" id="bigWord">tap a number</div>
+      <div class="hint" id="hint">Teacher tip: students read the word aloud after each click.</div>
+    </section>
+
+    <section class="grid" id="grid"></section>
+  </main>
+
+  <div class="finish" id="finish">
+    <div class="finish-card">
+      <h2>Great Reading!</h2>
+      <p>You opened all 35 short “a” CVC words.</p>
+      <button class="full" onclick="resetGame()">Play Again</button>
+    </div>
+  </div>
+
+<script>
+const originalWords = [
+  "bad","bag","bam","ban","bat","cab","can",
+  "cap","cat","dad","dam","fan","fat","gap",
+  "gas","had","ham","hat","jam","lad","lag",
+  "lap","mad","man","map","mat","nap","pad",
+  "pan","pat","rag","ram","ran","sad","sat"
+];
+
+const rainbowColors = [
+  "linear-gradient(145deg,#ff5f6d,#ffc371)",
+  "linear-gradient(145deg,#ff9a9e,#fad0c4)",
+  "linear-gradient(145deg,#fbc2eb,#a6c1ee)",
+  "linear-gradient(145deg,#84fab0,#8fd3f4)",
+  "linear-gradient(145deg,#a1c4fd,#c2e9fb)",
+  "linear-gradient(145deg,#fddb92,#d1fdff)",
+  "linear-gradient(145deg,#ffecd2,#fcb69f)",
+  "linear-gradient(145deg,#cfd9df,#e2ebf0)",
+  "linear-gradient(145deg,#89f7fe,#66a6ff)",
+  "linear-gradient(145deg,#f6d365,#fda085)",
+  "linear-gradient(145deg,#96fbc4,#f9f586)",
+  "linear-gradient(145deg,#d4fc79,#96e6a1)",
+  "linear-gradient(145deg,#fa709a,#fee140)",
+  "linear-gradient(145deg,#667eea,#764ba2)"
+];
+
+let words = [...originalWords];
+let opened = new Set();
+let currentWord = "";
+
+const game = document.getElementById("game");
+const grid = document.getElementById("grid");
+const openedEl = document.getElementById("opened");
+const bigWord = document.getElementById("bigWord");
+const lastWord = document.getElementById("lastWord");
+const hint = document.getElementById("hint");
+const finish = document.getElementById("finish");
+
+function buildGrid(){
+  grid.innerHTML = "";
+  words.forEach((word, index) => {
+    const box = document.createElement("div");
+    box.className = "box";
+    box.style.background = rainbowColors[index % rainbowColors.length];
+    box.dataset.index = index;
+    box.dataset.word = word;
+    box.innerHTML = `<span class="num">${index + 1}</span><span class="word">${word}</span>`;
+    box.onclick = () => openBox(box);
+    grid.appendChild(box);
+  });
+  updateScore();
+}
+
+function openBox(box){
+  const index = Number(box.dataset.index);
+  const word = box.dataset.word;
+  box.classList.add("open");
+  opened.add(index);
+  currentWord = word;
+  bigWord.textContent = word;
+  lastWord.textContent = word;
+  hint.textContent = `Read it: /${word[0]}/ /a/ /${word[2]}/ → ${word}`;
+  updateScore();
+
+  if(opened.size === 35){
+    setTimeout(() => finish.classList.add("show"), 550);
+  }
+}
+
+function updateScore(){
+  openedEl.textContent = opened.size;
+}
+
+function resetGame(){
+  opened.clear();
+  currentWord = "";
+  bigWord.textContent = "tap a number";
+  lastWord.textContent = "---";
+  hint.textContent = "Teacher tip: students read the word aloud after each click.";
+  finish.classList.remove("show");
+  buildGrid();
+}
+
+function shuffleGame(){
+  for(let i = words.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [words[i], words[j]] = [words[j], words[i]];
+  }
+  resetGame();
+}
+
+function toggleFullscreen(){
+  if(!document.fullscreenElement){
+    game.requestFullscreen?.();
+  }else{
+    document.exitFullscreen?.();
+  }
+}
+
+function speakCurrent(){
+  if(currentWord){
+    speak(currentWord);
+  }else{
+    speak("Tap a number");
+  }
+}
+
+function speak(text){
+  if(!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = "en-US";
+  utter.rate = 0.78;
+  utter.pitch = 1.05;
+  speechSynthesis.speak(utter);
+}
+
+buildGrid();
+</script>
+</body>
+</html>
